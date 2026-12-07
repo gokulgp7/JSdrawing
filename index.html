@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JavaScript-Based Drawing Application</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --ink: #1f2a37;
+      --muted: #5f6b7a;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #d7deea;
+      --canvas-bg: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(180deg, #eef3fb 0%, var(--bg) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .app {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 32px;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 720px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(31, 42, 55, 0.06);
+      overflow: hidden;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px 20px;
+      align-items: flex-end;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      background: #fbfcfe;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 160px;
+    }
+
+    .control label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #3b4756;
+    }
+
+    select,
+    input[type="color"],
+    input[type="number"],
+    button {
+      font: inherit;
+      font-size: 14px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid #c8d3e3;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+    }
+
+    select:focus,
+    input:focus,
+    button:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.2);
+      outline-offset: 1px;
+      border-color: #8fb0f0;
+    }
+
+    input[type="color"] {
+      padding: 4px 6px;
+      width: 72px;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 90px;
+    }
+
+    .control.small {
+      min-width: auto;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      margin-left: auto;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: #334155;
+    }
+
+    .btn-secondary:hover {
+      background: #f6f8fb;
+      border-color: #aebbd0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .canvas-wrap {
+      padding: 20px;
+      background: #f7f9fc;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--canvas-bg);
+      border: 1px solid #cfd8e6;
+      border-radius: 8px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .statusbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: #fbfcfe;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .statusbar strong {
+      color: #3b4756;
+      font-weight: 600;
+    }
+
+    .status-item {
+      white-space: nowrap;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 700px) {
+      body {
+        padding: 16px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .toolbar {
+        padding: 16px;
+      }
+
+      .canvas-wrap {
+        padding: 14px;
+      }
+
+      .actions {
+        width: 100%;
+        margin-left: 0;
+      }
+
+      .actions button {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <span class="eyebrow">Ex. No: 07</span>
+      <h1>JavaScript-Based Drawing Application</h1>
+      <p class="subtitle">
+        Draw shapes on the HTML5 Canvas. Select a shape, then click and drag on the canvas to draw it.
+      </p>
+    </header>
+
+    <div class="panel">
+      <div class="toolbar">
+        <div class="control">
+          <label for="shapeSelect">Shape</label>
+          <select id="shapeSelect">
+            <option value="line" selected>Line</option>
+            <option value="rectangle">Rectangle</option>
+            <option value="circle">Circle</option>
+          </select>
+        </div>
+
+        <div class="control small">
+          <label for="strokeColor">Color</label>
+          <input type="color" id="strokeColor" value="#1f4fbf">
+        </div>
+
+        <div class="control small">
+          <label for="lineWidth">Line width</label>
+          <input type="number" id="lineWidth" min="1" max="20" value="2">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn-secondary" id="undoBtn" title="Remove the last drawn shape">Undo</button>
+          <button type="button" class="btn-secondary" id="clearBtn" title="Clear the entire canvas">Clear</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="drawingCanvas" width="960" height="540" aria-label="Drawing canvas" role="img">
+          Your browser does not support the HTML5 canvas element.
+        </canvas>
+      </div>
+
+      <div class="statusbar">
+        <div class="status-item"><strong>Tool:</strong> <span id="statusTool">Line</span></div>
+        <div class="status-item"><strong>Pointer:</strong> <span id="statusCoords">0, 0</span></div>
+        <div class="status-item"><strong>Status:</strong> <span id="statusMessage">Ready. Press and drag to draw.</span></div>
+      </div>
+    </div>
+
+    <p class="hint">
+      Tip: Hold the mouse button down at the starting point, drag to the ending point, and release to draw the selected shape.
+    </p>
+  </div>
+
+  <script>
+    // Canvas and UI elements
+    const canvas = document.getElementById('drawingCanvas');
+    const ctx = canvas.getContext('2d');
+    const shapeSelect = document.getElementById('shapeSelect');
+    const strokeColorInput = document.getElementById('strokeColor');
+    const lineWidthInput = document.getElementById('lineWidth');
+    const clearBtn = document.getElementById('clearBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const statusTool = document.getElementById('statusTool');
+    const statusCoords = document.getElementById('statusCoords');
+    const statusMessage = document.getElementById('statusMessage');
+
+    // Drawing state
+    let isDrawing = false;
+    let startX = 0;
+    let startY = 0;
+    let snapshot = null; // Canvas image before the current drag (used for live preview)
+    const shapes = [];   // Stores completed shapes so they can be redrawn (e.g., after undo)
+
+    // Returns the mouse position relative to the canvas, accounting for CSS scaling.
+    function getMousePos(event) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      return {
+        x: (event.clientX - rect.left) * scaleX,
+        y: (event.clientY - rect.top) * scaleY
+      };
+    }
+
+    // Reads the current drawing settings from the toolbar.
+    function getSettings() {
+      const width = Number(lineWidthInput.value);
+      return {
+        shape: shapeSelect.value,
+        color: strokeColorInput.value,
+        lineWidth: Number.isFinite(width) ? Math.min(20, Math.max(1, width)) : 2
+      };
+    }
+
+    // Draws a single shape object onto the canvas context.
+    function drawShape(context, shape) {
+      context.save();
+      context.strokeStyle = shape.color;
+      context.lineWidth = shape.lineWidth;
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      context.beginPath();
+
+      if (shape.type === 'line') {
+        // Draw a line using moveTo() and lineTo().
+        context.moveTo(shape.startX, shape.startY);
+        context.lineTo(shape.endX, shape.endY);
+        context.stroke();
+      } else if (shape.type === 'rectangle') {
+        // Draw a rectangle using strokeRect().
+        const x = Math.min(shape.startX, shape.endX);
+        const y = Math.min(shape.startY, shape.endY);
+        const width = Math.abs(shape.endX - shape.startX);
+        const height = Math.abs(shape.endY - shape.startY);
+        context.strokeRect(x, y, width, height);
+      } else if (shape.type === 'circle') {
+        // Draw a circle using arc().
+        // The radius is the distance from the start point to the end point.
+        const radius = Math.sqrt(
+          Math.pow(shape.endX - shape.startX, 2) +
+          Math.pow(shape.endY - shape.startY, 2)
+        );
+        context.arc(shape.startX, shape.startY, radius, 0, Math.PI * 2);
+        context.stroke();
+      }
+
+      context.restore();
+    }
+
+    // Clears the canvas and redraws all completed shapes.
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const shape of shapes) {
+        drawShape(ctx, shape);
+      }
+    }
+
+    // Updates the tool name shown in the status bar.
+    function updateToolStatus() {
+      const labels = {
+        line: 'Line',
+        rectangle: 'Rectangle',
+        circle: 'Circle'
+      };
+      statusTool.textContent = labels[shapeSelect.value] || 'Line';
+    }
+
+    // Capture the starting coordinates when the mouse button is pressed.
+    canvas.addEventListener('mousedown', function (event) {
+      if (event.button !== 0) return; // Only respond to the primary (left) button.
+
+      const pos = getMousePos(event);
+      isDrawing = true;
+      startX = pos.x;
+      startY = pos.y;
+
+      // Save the current canvas so we can restore it while previewing the shape.
+      snapshot = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      statusMessage.textContent = 'Drawing... release the mouse button to finish.';
+    });
+
+    // Show a live preview while the mouse moves.
+    canvas.addEventListener('mousemove', function (event) {
+      const pos = getMousePos(event);
+      statusCoords.textContent = Math.round(pos.x) + ', ' + Math.round(pos.y);
+
+      if (!isDrawing) return;
+
+      // Restore the canvas to the state before the drag started, then draw the preview.
+      ctx.putImageData(snapshot, 0, 0);
+
+      const settings = getSettings();
+      drawShape(ctx, {
+        type: settings.shape,
+        startX: startX,
+        startY: startY,
+        endX: pos.x,
+        endY: pos.y,
+        color: settings.color,
+        lineWidth: settings.lineWidth
+      });
+    });
+
+    // Capture the ending coordinates when the mouse button is released and draw the shape.
+    function finishDrawing(event) {
+      if (!isDrawing) return;
+
+      const pos = getMousePos(event);
+      isDrawing = false;
+
+      // Restore the pre-drag canvas, then draw the final shape.
+      ctx.putImageData(snapshot, 0, 0);
+
+      const settings = getSettings();
+      const shape = {
+        type: settings.shape,
+        startX: startX,
+        startY: startY,
+        endX: pos.x,
+        endY: pos.y,
+        color: settings.color,
+        lineWidth: settings.lineWidth
+      };
+
+      // Ignore tiny accidental clicks (no drag).
+      const distance = Math.hypot(shape.endX - shape.startX, shape.endY - shape.startY);
+      if (distance < 2 && shape.type !== 'rectangle') {
+        redraw();
+        statusMessage.textContent = 'Shape too small. Click and drag to draw.';
+        return;
+      }
+
+      // For rectangles, also ignore near-zero sizes.
+      if (shape.type === 'rectangle') {
+        const w = Math.abs(shape.endX - shape.startX);
+        const h = Math.abs(shape.endY - shape.startY);
+        if (w < 2 && h < 2) {
+          redraw();
+          statusMessage.textContent = 'Shape too small. Click and drag to draw.';
+          return;
+        }
+      }
+
+      shapes.push(shape);
+      drawShape(ctx, shape);
+      statusMessage.textContent = 'Shape drawn. You can draw another or change the tool.';
+    }
+
+    canvas.addEventListener('mouseup', finishDrawing);
+
+    // Also handle mouse release outside the canvas.
+    window.addEventListener('mouseup', function (event) {
+      if (isDrawing) {
+        finishDrawing(event);
+      }
+    });
+
+    // Prevent the browser's default drag behavior on the canvas.
+    canvas.addEventListener('dragstart', function (event) {
+      event.preventDefault();
+    });
+
+    // Clear the entire canvas.
+    clearBtn.addEventListener('click', function () {
+      shapes.length = 0;
+      redraw();
+      statusMessage.textContent = 'Canvas cleared.';
+    });
+
+    // Undo the last drawn shape.
+    undoBtn.addEventListener('click', function () {
+      if (shapes.length === 0) {
+        statusMessage.textContent = 'Nothing to undo.';
+        return;
+      }
+      shapes.pop();
+      redraw();
+      statusMessage.textContent = 'Last shape removed.';
+    });
+
+    // Update the status bar when the selected shape changes.
+    shapeSelect.addEventListener('change', function () {
+      updateToolStatus();
+      statusMessage.textContent = 'Tool changed to ' + statusTool.textContent + '.';
+    });
+
+    // Keep the displayed line width within bounds.
+    lineWidthInput.addEventListener('change', function () {
+      const value = Number(lineWidthInput.value);
+      if (!Number.isFinite(value) || value < 1) lineWidthInput.value = 1;
+      if (value > 20) lineWidthInput.value = 20;
+    });
+
+    // Initialize the status bar.
+    updateToolStatus();
+  </script>
+</body>
+</html>
